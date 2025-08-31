@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>$PERKS</title>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+  <style>
+        @font-face {
+      font-family: 'PixeloidMono';
+      src: url('/PixeloidMono-d94EV.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'PixeloidMono', monospace;
+      background-color: #0a0a0a;
+      color: #00ff88;
+      text-align: center;
+    }
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background-color: #000;
+      color: #00ff88;
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1000;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+      flex: 1;
+      text-align: center;
+    }
+    .social-icons {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+    }
+    .social-icons a img {
+      width: 24px;
+      margin-left: 10px;
+      vertical-align: middle;
+    }
+    #click-section {
+      padding: 80px 20px 40px;
+      position: relative;
+      display: none;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #click-counter, #personal-score {
+      font-size: 36px;
+      margin-bottom: 15px;
+    }
+    #status-message {
+      font-size: 20px;
+      margin-top: 30px;
+    }
+    .dot {
+      position: absolute;
+      border-radius: 50%;
+      background-color: #ff0044;
+      opacity: 0;
+      animation: pulse 2s ease-out forwards;
+      cursor: pointer;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.5); opacity: 0; }
+      50% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); opacity: 0; }
+    }
+    #user-form {
+      background: #111;
+      border: 2px solid #00ff88;
+      padding: 30px;
+      max-width: 400px;
+      margin: 150px auto 0;
+      z-index: 100;
+    }
+    #user-form input, #user-form button {
+      padding: 10px;
+      margin: 10px;
+      font-size: 16px;
+      width: 80%;
+    }
+    #user-form button {
+      background: #00ff88;
+      color: #000;
+      border: none;
+      cursor: pointer;
+    }
+    #leaderboard {
+      position: absolute;
+      top: 60px;
+      right: 10px;
+      background: rgba(10, 10, 10, 0.9);
+      border: 1px solid #00ff88;
+      padding: 10px;
+      font-size: 14px;
+      max-width: 220px;
+      z-index: 50;
+      text-align: left;
+    }
+    #leaderboard h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: #00ffff;
+    }
+    #rules-section {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      padding: 60px 20px;
+      text-align: left;
+    }
+    #rules-section h2 {
+      text-align: center;
+      font-size: 32px;
+    }
+    #rules-section p {
+      max-width: 800px;
+      margin: 20px auto;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>$PERKS</h1>
+    <div class="social-icons">
+      <a href="https://x.com/pulsedotrewards" target="_blank"><img src="/X_icon.svg.png" alt="Twitter"></a>
+      <a href="https://t.me/pulsedotrewards" target="_blank"><img src="/Telegram_logo.svg (3).webp" alt="Telegram"></a>
+    </div>
+  </header>
+
+  <div id="leaderboard">
+    <h3>Leaderboard</h3>
+    <ul id="leaderboard-list" style="list-style:none; padding:0; margin:0;"></ul>
+  </div>
+
+  <section id="click-section">
+    <div id="click-counter">0 / 1000</div>
+    <div id="personal-score">Your Score: 0</div>
+    
+  </section>
+
+  <section id="user-form">
+    <h2>Enter your name to play</h2>
+    <input type="text" id="username" placeholder="Your name (required)" required><br>
+    <input type="email" id="email" placeholder="Email (optional)"><br>
+    <button onclick="startGame()">Continue</button>
+  </section>
+
+  <section id="rules-section">
+    <h2>How It Works</h2>
+    <p>
+      $PERKS is a global attention experiment where users from around the world work together to reach a target of 500 total clicks. Dots appear randomly on the screen — click them to contribute.
+    </p>
+    <p>
+      Each transaction includes an 8/8 tax that is collected and stored in a designated wallet. Once the global counter hits the milestone of 500 clicks, the system initiates a "chart blast" by deploying the accumulated SOL and simultaneously burning the token supply.
+    </p>
+    <p>
+      <strong>Rules:</strong><br>
+      - Enter a name to begin (email optional)<br>
+      - Click the red dots before they fade<br>
+      - Every click adds 1 point to the global total<br>
+      - No bots allowed — only real-time human input<br>
+      - Top 3 players are shown live on the leaderboard
+    </p>
+  </section>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDU6VKcY3uphiPljESSR4-VcoJGNYS9zzQ",
+      authDomain: "click-9fc3e.firebaseapp.com",
+      databaseURL: "https://click-9fc3e-default-rtdb.firebaseio.com",
+      projectId: "click-9fc3e",
+      storageBucket: "click-9fc3e.firebasestorage.app",
+      messagingSenderId: "776636246541",
+      appId: "1:776636246541:web:5582aa6b2d6ab3dcafc344",
+      measurementId: "G-DK06M0F18E"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const clickRef = db.ref("globalClicks");
+    const userClicksRef = db.ref("userClicks");
+
+    const goal = 1000;
+    const counter = document.getElementById("click-counter");
+    const status = document.getElementById("status-message");
+    const leaderboardList = document.getElementById("leaderboard-list");
+    const personalScore = document.getElementById("personal-score");
+    let currentUser = null;
+
+    function updateCounterUI(count) {
+      counter.textContent = `${count} / ${goal}`;
+      status.textContent = count >= goal ? "Buyback Triggered!" : "Waiting for attention...";
+    }
+
+    function updatePersonalScore(score) {
+      personalScore.textContent = `Your Score: ${score}`;
+    }
+
+    clickRef.on("value", (snapshot) => {
+      const count = snapshot.val() || 0;
+      updateCounterUI(count);
+    });
+
+    userClicksRef.on("value", (snapshot) => {
+      const users = snapshot.val() || {};
+      const sorted = Object.entries(users).sort((a, b) => b[1] - a[1]);
+      leaderboardList.innerHTML = "";
+      sorted.slice(0, 10).forEach(([name, score]) => {
+        const li = document.createElement("li");
+        li.textContent = `${name}: ${score}`;
+        leaderboardList.appendChild(li);
+        if (name === currentUser) updatePersonalScore(score);
+      });
+    });
+
+    function spawnDot() {
+      const dot = document.createElement("div");
+      dot.className = "dot";
+      const size = Math.random() * 30 + 20;
+      dot.style.width = `${size}px`;
+      dot.style.height = `${size}px`;
+      const x = Math.random() * (window.innerWidth - size);
+      const y = Math.random() * (window.innerHeight - size);
+      dot.style.left = `${x}px`;
+      dot.style.top = `${y}px`;
+
+      dot.addEventListener("click", () => {
+        clickRef.transaction(current => (current || 0) + 1);
+        if (currentUser) {
+          userClicksRef.child(currentUser).transaction(n => (n || 0) + 1);
+        }
+        dot.remove();
+      });
+
+      document.getElementById("click-section").appendChild(dot);
+      setTimeout(() => dot.remove(), 2000);
+    }
+
+    function startGame() {
+      const name = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      if (!name) {
+        alert("Name is required!");
+        return;
+      }
+      currentUser = name;
+      document.getElementById("user-form").style.display = "none";
+      document.getElementById("click-section").style.display = "block";
+      setInterval(spawnDot, 800);
+    }
+  </script>
+</body>
+</html>
